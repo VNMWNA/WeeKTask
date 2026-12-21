@@ -1,6 +1,135 @@
 import SwiftUI
 import UserNotifications
 
+// MARK: - 0. 多言語対応
+enum AppLanguage: String, CaseIterable, Identifiable {
+    case japanese = "ja"
+    case english = "en"
+    
+    var id: String { rawValue }
+    
+    var displayName: String {
+        switch self {
+        case .japanese: return "日本語"
+        case .english: return "English"
+        }
+    }
+}
+
+struct AppTexts {
+    static func taskNamePlaceholder(for language: AppLanguage) -> String {
+        switch language {
+        case .japanese: return "例: 週報作成・提出"
+        case .english: return "e.g. Prepare and submit weekly report"
+        }
+    }
+    
+    static func taskNameSection(for language: AppLanguage) -> String {
+        switch language {
+        case .japanese: return "タスク名"
+        case .english: return "Task Name"
+        }
+    }
+    
+    static func reminderSection(for language: AppLanguage) -> String {
+        switch language {
+        case .japanese: return "リマインド設定"
+        case .english: return "Reminder Settings"
+        }
+    }
+    
+    static func weekdayLabel(for language: AppLanguage) -> String {
+        switch language {
+        case .japanese: return "曜日"
+        case .english: return "Day"
+        }
+    }
+    
+    static func timeLabel(for language: AppLanguage) -> String {
+        switch language {
+        case .japanese: return "時刻"
+        case .english: return "Time"
+        }
+    }
+    
+    static func saveTask(for language: AppLanguage, isEditing: Bool) -> String {
+        switch language {
+        case .japanese: return isEditing ? "変更を保存" : "タスクを保存"
+        case .english: return isEditing ? "Save Changes" : "Save Task"
+        }
+    }
+    
+    static func cancel(for language: AppLanguage) -> String {
+        switch language {
+        case .japanese: return "キャンセル"
+        case .english: return "Cancel"
+        }
+    }
+    
+    static func newTaskTitle(for language: AppLanguage) -> String {
+        switch language {
+        case .japanese: return "新しいタスク"
+        case .english: return "New Task"
+        }
+    }
+    
+    static func editTaskTitle(for language: AppLanguage) -> String {
+        switch language {
+        case .japanese: return "タスクの編集"
+        case .english: return "Edit Task"
+        }
+    }
+    
+    static func noTasks(for language: AppLanguage) -> String {
+        switch language {
+        case .japanese: return "タスクがありません"
+        case .english: return "No tasks yet"
+        }
+    }
+    
+    static func homeTitle(for language: AppLanguage) -> String {
+        switch language {
+        case .japanese: return "HOME"
+        case .english: return "Home"
+        }
+    }
+    
+    static func settingsTitle(for language: AppLanguage) -> String {
+        switch language {
+        case .japanese: return "設定"
+        case .english: return "Settings"
+        }
+    }
+    
+    static func languageSettingTitle(for language: AppLanguage) -> String {
+        switch language {
+        case .japanese: return "言語設定切り替え"
+        case .english: return "Language"
+        }
+    }
+    
+    static func creditsTitle(for language: AppLanguage) -> String {
+        switch language {
+        case .japanese: return "クレジット"
+        case .english: return "Credits"
+        }
+    }
+    
+    static func creditsText(for language: AppLanguage) -> String {
+        switch language {
+        case .japanese: return "不具合等はこちらまで -> VNMWNA : nl7euhifh@mozmail.com"
+        case .english: return "Please contact this address if you encounter any problems -> VNMWNA : nl7euhifh@mozmail.com"
+        }
+    }
+    
+    static func reminderNotificationTitle(for language: AppLanguage) -> String {
+        switch language {
+        case .japanese: return "リマインドだよ！"
+        case .english: return "Reminder!"
+        }
+    }
+}
+
 // MARK: - 1. データモデル
 struct TaskItem: Identifiable, Codable {
     let id: UUID
@@ -27,22 +156,58 @@ struct TaskItem: Identifiable, Codable {
         self.isEnabled = isEnabled
     }
     
-    var weekdayName: String {
+    func weekdayName(for language: AppLanguage) -> String {
         switch weekday {
-        case 1: return "日曜日"
-        case 2: return "月曜日"
-        case 3: return "火曜日"
-        case 4: return "水曜日"
-        case 5: return "木曜日"
-        case 6: return "金曜日"
-        case 7: return "土曜日"
-        default: return "不明"
+        case 1:
+            switch language {
+            case .japanese: return "日曜日"
+            case .english: return "Sunday"
+            }
+        case 2:
+            switch language {
+            case .japanese: return "月曜日"
+            case .english: return "Monday"
+            }
+        case 3:
+            switch language {
+            case .japanese: return "火曜日"
+            case .english: return "Tuesday"
+            }
+        case 4:
+            switch language {
+            case .japanese: return "水曜日"
+            case .english: return "Wednesday"
+            }
+        case 5:
+            switch language {
+            case .japanese: return "木曜日"
+            case .english: return "Thursday"
+            }
+        case 6:
+            switch language {
+            case .japanese: return "金曜日"
+            case .english: return "Friday"
+            }
+        case 7:
+            switch language {
+            case .japanese: return "土曜日"
+            case .english: return "Saturday"
+            }
+        default:
+            switch language {
+            case .japanese: return "不明"
+            case .english: return "Unknown"
+            }
         }
     }
 }
 
 // MARK: - 2. 通知管理クラス
 class NotificationManager: ObservableObject {
+    private func currentLanguage() -> AppLanguage {
+        AppLanguage(rawValue: UserDefaults.standard.string(forKey: "preferredLanguage") ?? AppLanguage.japanese.rawValue) ?? .japanese
+    }
+    
     func requestAuthorization() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { success, error in
             if success {
@@ -58,7 +223,7 @@ class NotificationManager: ObservableObject {
         guard task.isEnabled else { return }
 
         let content = UNMutableNotificationContent()
-        content.title = "リマインドだよ！"
+        content.title = AppTexts.reminderNotificationTitle(for: currentLanguage())
         content.body = task.name
         content.sound = .default
 
@@ -147,6 +312,7 @@ class TaskStore: ObservableObject {
 struct TaskFormView: View {
     @Environment(\.dismiss) var dismiss
     @ObservedObject var store: TaskStore
+    @AppStorage("preferredLanguage") private var preferredLanguage = AppLanguage.japanese.rawValue
     
     // 編集対象のタスク（新規作成時はnil）
     var taskToEdit: TaskItem?
@@ -155,25 +321,39 @@ struct TaskFormView: View {
     @State private var selectedWeekday: Int = 2
     @State private var selectedTime: Date = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()
     
-    let weekdays = [
-        (2, "月曜日"), (3, "火曜日"), (4, "水曜日"), (5, "木曜日"),
-        (6, "金曜日"), (7, "土曜日"), (1, "日曜日")
-    ]
+    private var language: AppLanguage {
+        AppLanguage(rawValue: preferredLanguage) ?? .japanese
+    }
+    
+    private var weekdays: [(Int, String)] {
+        switch language {
+        case .japanese:
+            return [
+                (2, "月曜日"), (3, "火曜日"), (4, "水曜日"), (5, "木曜日"),
+                (6, "金曜日"), (7, "土曜日"), (1, "日曜日")
+            ]
+        case .english:
+            return [
+                (2, "Monday"), (3, "Tuesday"), (4, "Wednesday"), (5, "Thursday"),
+                (6, "Friday"), (7, "Saturday"), (1, "Sunday")
+            ]
+        }
+    }
     
     var body: some View {
         NavigationView {
             Form {
-                Section(header: Text("タスク名")) {
-                    TextField("例: 週報作成・提出", text: $taskName)
+                Section(header: Text(AppTexts.taskNameSection(for: language))) {
+                    TextField(AppTexts.taskNamePlaceholder(for: language), text: $taskName)
                 }
                 
-                Section(header: Text("リマインド設定")) {
-                    Picker("曜日", selection: $selectedWeekday) {
+                Section(header: Text(AppTexts.reminderSection(for: language))) {
+                    Picker(AppTexts.weekdayLabel(for: language), selection: $selectedWeekday) {
                         ForEach(weekdays, id: \.0) { day in
                             Text(day.1).tag(day.0)
                         }
                     }
-                    DatePicker("時刻", selection: $selectedTime, displayedComponents: .hourAndMinute)
+                    DatePicker(AppTexts.timeLabel(for: language), selection: $selectedTime, displayedComponents: .hourAndMinute)
                 }
                 
                 Button {
@@ -188,16 +368,16 @@ struct TaskFormView: View {
                     store.saveTask(task)
                     dismiss()
                 } label: {
-                    Text(taskToEdit == nil ? "タスクを保存" : "変更を保存")
+                    Text(AppTexts.saveTask(for: language, isEditing: taskToEdit != nil))
                         .frame(maxWidth: .infinity)
                 }
                 .disabled(taskName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .buttonStyle(.borderedProminent)
             }
-            .navigationTitle(taskToEdit == nil ? "新しいタスク" : "タスクの編集")
+            .navigationTitle(taskToEdit == nil ? AppTexts.newTaskTitle(for: language) : AppTexts.editTaskTitle(for: language))
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("キャンセル") { dismiss() }
+                    Button(AppTexts.cancel(for: language)) { dismiss() }
                 }
             }
             .onAppear {
@@ -212,11 +392,64 @@ struct TaskFormView: View {
     }
 }
 
-// MARK: - 5. メインビュー
+// MARK: - 5. 設定ビュー
+struct SettingsView: View {
+    @Environment(\.dismiss) var dismiss
+    @Binding var preferredLanguage: String
+    
+    private var language: AppLanguage {
+        AppLanguage(rawValue: preferredLanguage) ?? .japanese
+    }
+    
+    var body: some View {
+        NavigationView {
+            Form {
+                Section(header: Text(AppTexts.languageSettingTitle(for: language))) {
+                    Picker(AppTexts.languageSettingTitle(for: language), selection: $preferredLanguage) {
+                        ForEach(AppLanguage.allCases) { item in
+                            Text(item.displayName).tag(item.rawValue)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+                
+                Section(header: Text(AppTexts.creditsTitle(for: language))) {
+                    Text(AppTexts.creditsText(for: language))
+                        .textSelection(.enabled)
+                }
+            }
+            .navigationTitle(AppTexts.settingsTitle(for: language))
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button(AppTexts.cancel(for: language)) { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 6. メインビュー
 struct ContentView: View {
     @StateObject var store = TaskStore()
-    @State private var isShowingForm = false
     @State private var selectedTask: TaskItem?
+    @AppStorage("preferredLanguage") private var preferredLanguage = AppLanguage.japanese.rawValue
+    @State private var activeSheet: ActiveSheet?
+    
+    private var language: AppLanguage {
+        AppLanguage(rawValue: preferredLanguage) ?? .japanese
+    }
+    
+    private enum ActiveSheet: Identifiable {
+        case settings
+        case taskForm
+        
+        var id: String {
+            switch self {
+            case .settings: return "settings"
+            case .taskForm: return "taskForm"
+            }
+        }
+    }
     
     var body: some View {
         NavigationView {
@@ -227,7 +460,7 @@ struct ContentView: View {
                             .font(.system(size: 40))
                             .padding(.top, 40)
                             .foregroundColor(.gray.opacity(0.6))
-                        Text("タスクがありません")
+                        Text(AppTexts.noTasks(for: language))
                             .foregroundColor(.secondary)
                     }
                     .frame(maxWidth: .infinity)
@@ -238,14 +471,14 @@ struct ContentView: View {
                     // タップで編集モードに入るためのボタン構造
                     Button {
                         selectedTask = task
-                        isShowingForm = true
+                        activeSheet = .taskForm
                     } label: {
                         HStack {
                             VStack(alignment: .leading) {
                                 Text(task.name)
                                     .font(.headline)
                                     .foregroundColor(.primary)
-                                Text("\(task.weekdayName) \(formattedTime(task.time))")
+                                Text("\(task.weekdayName(for: language)) \(formattedTime(task.time))")
                                     .font(.subheadline)
                                     .foregroundColor(.secondary)
                             }
@@ -265,14 +498,22 @@ struct ContentView: View {
                 }
                 .onDelete(perform: store.deleteTask)
             }
-            .navigationTitle("HOME")
+            .navigationTitle(AppTexts.homeTitle(for: language))
             .listStyle(.insetGrouped)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) { EditButton() }
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItemGroup(placement: .navigationBarTrailing) {
+                    Button {
+                        activeSheet = .settings
+                    } label: {
+                        Image(systemName: "gearshape.fill")
+                            .font(.title2)
+                            .foregroundColor(.secondary)
+                    }
+                    
                     Button {
                         selectedTask = nil // 新規作成
-                        isShowingForm = true
+                        activeSheet = .taskForm
                     } label: {
                         Image(systemName: "plus.circle.fill")
                             .font(.title2)
@@ -280,8 +521,16 @@ struct ContentView: View {
                     }
                 }
             }
-            .sheet(isPresented: $isShowingForm) {
-                TaskFormView(store: store, taskToEdit: selectedTask)
+            .sheet(item: $activeSheet) { sheet in
+                switch sheet {
+                case .settings:
+                    SettingsView(preferredLanguage: $preferredLanguage)
+                case .taskForm:
+                    TaskFormView(store: store, taskToEdit: selectedTask)
+                }
+            }
+            .onChange(of: preferredLanguage) { _, _ in
+                store.updateAllNotifications()
             }
         }
     }
